@@ -2,6 +2,7 @@
 // Owns settings.json (media level, theme, time zone), reactions.json (your emoji on posts and comments)
 // and seen.json (Ephemera snaps you've opened, which then disappear).
 const $ = (id) => document.getElementById(id);
+const setSub = (t) => { const e = $("sub"); if (e) e.textContent = t; };
 const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const btn = (c, x, fn) => { const b = mk("button", c, x); b.type = "button"; b.onclick = (e) => { e.stopPropagation(); fn(e); }; return b; };
 const post = (m) => parent.postMessage(m, "*");
@@ -1004,10 +1005,10 @@ function render() {
  c.append(btn("big", busy.setup ? "Setting up… " : "Make their profile ", () => startSetup(cur)));
  if (busy.setup) { const tp = mk("div", "typing center"); tp.append(mk("span", "", `${nameOf(cur)} is filling in their profile and inviting friends`), mk("i"), mk("i"), mk("i")); c.append(tp); }
  if (setupErr && !busy.setup) c.append(mk("p", "seterr", setupErr));
- $("sub").textContent = `setting up ${nameOf(cur)} `;
+ setSub(`setting up ${nameOf(cur)} `);
  m.append(c); return;
  }
- $("sub").textContent = `lurking on @${p.handle} `;
+ setSub(`lurking on @${p.handle} `);
  ({ pages: renderFolio, pics: renderPics, chatter: renderChatter, snap: renderSnaps })[tab](m, p);
  if (sheetFor) { const x = posts.find((y) => y.id === sheetFor); if (x) openPic(x); }
  if (focused) { const t = document.querySelector(`[data-input="${focused}"]`); if (t) t.focus(); }
@@ -1108,7 +1109,7 @@ function meComposer(platform) {
 }
 
 function renderMe(m) {
- $("sub").textContent = me ? `you're @${me.handle} ` : "your own profile ";
+ setSub(me ? `you're @${me.handle} ` : "your own profile ");
  if (!me) {
  const c = mk("section", "card setup");
  c.append(mk("h2", "", " Your own profile"));
