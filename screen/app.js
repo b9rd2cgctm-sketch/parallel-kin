@@ -856,7 +856,20 @@ function renderSettings(m) {
   const c = mk("section", "card setup");
   c.append(mk("h1", "", "Settings"));
   c.append(btn("pill", "Done", () => { settingsOpen = false; render(); }));
-  c.append(btn("pill main", "Set up profiles for all Kins", () => { settingsOpen = false; act("setup_all", {}, "Setting up all profiles..."); render(); }));
+  c.append(btn("pill main", "Set up profiles for all Kins", () => {
+    settingsOpen = false;
+    act("setup_all", {}, "Setting up profiles from your Kins...").then((r) => {
+      say(r && r.summary ? r.summary : "Profiles set up.");
+      reload();
+    });
+    render();
+  }));
+  c.append(btn("pill", "Clear this persona", () => {
+    if (!confirm("Clear all profiles, posts and snaps for this persona?")) return;
+    settingsOpen = false;
+    act("clear_data", {}, "Clearing...").then(() => { say("Cleared."); reload(); });
+    render();
+  }));
   c.append(mk("h3", "", "Photos and videos"));
   const each = settings.mediaMode === "each" && KINS.length > 1;
   if (KINS.length > 1) {

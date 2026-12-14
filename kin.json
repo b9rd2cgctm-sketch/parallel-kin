@@ -476,6 +476,17 @@
    "by": [
     "user"
    ]
+  },
+  {
+   "name": "clear_data",
+   "description": "Clears all profiles, posts and snaps for the current persona in Parallel.",
+   "input": {
+    "type": "object",
+    "properties": {}
+   },
+   "by": [
+    "user"
+   ]
   }
  ],
  "grants": [

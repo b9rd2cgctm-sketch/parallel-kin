@@ -1004,10 +1004,25 @@ if (trig.trigger === "action") {
     const list = kinsList();
     let n = 0;
     for (const k of list) {
-      if (!profiles[k.id]) { ensureProfile(k.id); n++; }
+      if (profiles[k.id]) delete profiles[k.id];
+      const p = ensureProfile(k.id);
+      if (p) {
+        n++;
+        if (!posts.some((x) => x.kin === k.id && x.account === currentAccount)) makePost(k.id, "pages");
+      }
     }
-    saveProfiles();
-    end(n ? `Set up profiles for ${n} Kin${n > 1 ? "s" : ""} in this persona.` : "All Kins already have profiles in this persona.");
+    saveProfiles(); savePosts();
+    end(n ? `Set up ${n} profile${n > 1 ? "s" : ""} in this persona.` : "No Kins attached.");
+  }
+  if (a === "clear_data") {
+    profiles = {};
+    me = null;
+    active().kins = profiles;
+    active().me = me;
+    for (let i = posts.length - 1; i >= 0; i--) if ((posts[i].account || "default") === currentAccount) posts.splice(i, 1);
+    for (let i = snaps.length - 1; i >= 0; i--) if ((snaps[i].account || "default") === currentAccount) snaps.splice(i, 1);
+    saveProfiles(); savePosts(); saveSnaps();
+    end("Cleared all profiles, posts and snaps for this persona.");
   }
   if (a === "switch_account") {
     const id = String(input.id || "").replace(/[^\w-]/g, "").slice(0, 32) || "default";
