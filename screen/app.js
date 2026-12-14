@@ -964,15 +964,16 @@ function render() {
  const meO = mk("option", "", me ? "@" + me.handle : "Me"); meO.value = "me"; if (cur === "me") meO.selected = true; kinSel.append(meO);
  }
  KINS.forEach((k) => {
- const o = mk("option", "", profiles[k.id] ? "@" + profiles[k.id].handle : k.name); o.value = k.id; if (k.id === cur) o.selected = true; kinSel.append(o);
- });
+    const o = mk("option", "", k.name); o.value = k.id; if (k.id === cur) o.selected = true; kinSel.append(o);
+  });
  kinSel.onchange = () => { cur = kinSel.value; if (cur === "me" && tab === "feed") tab = "pages"; render(); };
  kb.append(mk("span", "ddlabel", "Persona"), personaSel, mk("span", "ddlabel", "Kin"), kinSel);
  const unseen = snaps.some((s) => s.kin === cur && s.by === "kin" && !seen[s.id]);
  
  const m = $("main"); m.replaceChildren();
- if (!loaded["profiles.json"] || !loaded["settings.json"]) { m.append(empty("Loading the feed…")); return; }
+ if (!loaded["settings.json"]) { m.append(empty("Loading...")); return; }
   if (settingsOpen) { renderSettings(m); return; }
+  if (!Object.keys(profiles).length) { renderSetup(m); return; }
  if (tab === "feed" && settings.media && Object.keys(profiles).length) { renderFeed(m); return; }
  if (cur === "me") { renderMe(m); if (sheetFor) { const x = posts.find((y) => y.id === sheetFor); if (x) openPic(x); } if (focused) { const t = document.querySelector(`[data-input="${focused}"]`); if (t) t.focus(); } return; }
  const p = prof();
