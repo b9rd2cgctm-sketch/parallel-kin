@@ -15,6 +15,7 @@
   const TABS = [["feed", "Feed"], ["folio", "Folio"], ["murmur", "Murmur"]];
 
   let KINS = [], profiles = {}, posts = [];
+  const avatars = {}, covers = {}, asked = {};
   let view = { name: "feed" };
   let loaded = { kins: false, profiles: false, posts: false };
   let failedLoad = false, busyText = "", shown = 30, jumped = false, lastSig = "", lastLoad = 0;
@@ -48,6 +49,15 @@
     send({ kin: "files.read", path: "posts.json" });
     send({ kin: "kins" });
   }
+  // Photos: each Kin's own avatar, and the cover picture the app made for them.
+  function loadPhotos() {
+    KINS.forEach((k) => { if (!avatars[k.id] && Date.now() - (asked["a" + k.id] || 0) > 60000) { asked["a" + k.id] = Date.now(); send({ kin: "avatar", id: k.id }); } });
+    Object.values(profiles).forEach((p) => {
+      if (p.cover && !covers[p.id] && /^cover-[\w-]+\.png$/.test(p.cover) && Date.now() - (asked["c" + p.id] || 0) > 60000) {
+        asked["c" + p.id] = Date.now(); send({ kin: "files.read", path: p.cover, as: "blob" });
+      }
+    });
+  }
   // One action at a time: the app runs one thing at once.
   const queue = [];
   let inflight = null;
@@ -76,7 +86,12 @@
 
   window.addEventListener("message", (ev) => {
     const d = ev.data || {};
-    if (d.kin === "files.read") {
+    if (d.kin === "avatar") {
+      if (d.ok && d.body && !avatars[d.id]) { try { avatars[d.id] = URL.createObjectURL(d.body); } catch (e) {} render(); }
+    } else if (d.kin === "files.read" && /^cover-/.test(String(d.path))) {
+      const p = Object.values(profiles).find((x) => x.cover === d.path);
+      if (p && d.ok !== false && d.body && !covers[p.id]) { try { covers[p.id] = URL.createObjectURL(d.body); } catch (e) {} render(); }
+    } else if (d.kin === "files.read") {
       if (d.ok === false) { failedLoad = true; say("Couldn't load Parallel. Reopen it in a moment."); render(); return; }
       failedLoad = false;
       if (d.path === "profiles.json") { profiles = parse(d.body, {}).profiles || {}; loaded.profiles = true; }
@@ -85,11 +100,13 @@
         posts = (Array.isArray(l) ? l : []).filter((x) => x && x.id && PLAT[x.platform]).sort((a, b) => new Date(b.at) - new Date(a.at));
         loaded.posts = true;
       }
+      loadPhotos();
       render();
     } else if (d.kin === "kins") {
       if (d.ok) {
         KINS = (d.kins || []).filter((k) => k && k.id).map((k) => ({ id: String(k.id), name: String(k.name || "Your Kin") }));
         loaded.kins = true;
+        loadPhotos();
         // Opened from one Kin's chat: start on that Kin's profile.
         if (!jumped && typeof d.current === "string" && profiles[d.current]) { view = { name: "kin", id: d.current }; jumped = true; }
       }
@@ -101,8 +118,9 @@
 
   // ---- Pieces ----
   function tile(p, small, onclick) {
-    const el = onclick ? h("button", "tile" + (small ? " sm" : ""), initial(p.name)) : h("span", "tile" + (small ? " sm" : ""), initial(p.name));
+    const el = onclick ? h("button", "tile" + (small ? " sm" : ""), avatars[p.id] ? "" : initial(p.name)) : h("span", "tile" + (small ? " sm" : ""), avatars[p.id] ? "" : initial(p.name));
     el.style.background = colorOf(p);
+    if (avatars[p.id]) { const im = h("img", ""); im.src = avatars[p.id]; im.alt = ""; el.append(im); }
     if (onclick) { el.setAttribute("aria-label", "Open " + p.name + "'s profile"); el.onclick = onclick; }
     return el;
   }
@@ -193,8 +211,18 @@
 
     const cover = h("section", "cover");
     cover.style.background = colorOf(pr);
-    cover.append(h("span", "ghost", initial(pr.name)), h("h2", "cover-name", pr.name), h("p", "cover-handle", "@" + pr.handle));
+    if (covers[pr.id]) { const im = h("img", "cover-img"); im.src = covers[pr.id]; im.alt = ""; cover.append(im); }
+    else cover.append(h("span", "ghost", initial(pr.name)));
     m.append(cover);
+    const head = h("div", "head");
+    const av = h("div", "avatar");
+    av.style.background = colorOf(pr);
+    if (avatars[pr.id]) { const im = h("img", ""); im.src = avatars[pr.id]; im.alt = pr.name; av.append(im); } else av.append(h("span", "", initial(pr.name)));
+    head.append(av);
+    const nm = h("div", "idblock");
+    nm.append(h("h2", "cover-name", pr.name), h("p", "cover-handle", "@" + pr.handle));
+    head.append(nm);
+    m.append(head);
     if (pr.bio) m.append(h("p", "bio", pr.bio));
 
     const rows = [["Lives in", pr.city], ["Work", pr.work], ["Interests", (pr.interests || []).join(", ")]].filter((r) => r[1]);
@@ -224,7 +252,7 @@
 
   // Redraw only when something on the page would change, so a quiet refresh doesn't jump the scroll.
   function render() {
-    const sig = JSON.stringify([view, busyText, KINS.map((k) => k.id), Object.keys(profiles), posts.length, posts[0] && posts[0].id, shown, loaded, failedLoad]);
+    const sig = JSON.stringify([view, busyText, KINS.map((k) => k.id), Object.keys(profiles), posts.length, posts[0] && posts[0].id, shown, loaded, failedLoad, Object.keys(avatars), Object.keys(covers)]);
     $("mast").classList.toggle("busy", !!busyText);
     $("busytext").textContent = busyText;
     if (sig === lastSig) return;

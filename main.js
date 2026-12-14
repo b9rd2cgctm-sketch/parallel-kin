@@ -99,15 +99,16 @@ function makeProfile(id) {
     "CITY: where you live",
     "WORK: what you do",
     "INTERESTS: up to five, separated by semicolons",
+    "COVER: a place or setting for your wide cover photo, under 100 characters. Describe the setting only, never how you look",
   ].join("\n"), id);
   if (!t) return null;
-  const f = fields(t, ["name", "handle", "bio", "city", "work", "interests"]);
+  const f = fields(t, ["name", "handle", "bio", "city", "work", "interests", "cover"]);
   const nm = clip(f.name, 40) || nameOf(id);
   const handle = clip(String(f.handle || nm).replace(/^@/, "").replace(/[^\w.]+/g, "").toLowerCase(), 24) || "kin";
   const interests = String(f.interests || "").split(/[;,]/).map((x) => clip(x, 30)).filter(Boolean).slice(0, 5);
   // If the Kin ignored the format, keep what it said as the bio rather than failing.
   const bio = clip(f.bio || (Object.keys(f).length ? "" : String(t).split("\n")[0]), 160);
-  return { id, name: nm, handle, bio, city: clip(f.city, 60), work: clip(f.work, 80), interests, color: COVERS[Object.keys(profiles).length % COVERS.length], joined: new Date().toISOString() };
+  return { id, name: nm, handle, bio, city: clip(f.city, 60), work: clip(f.work, 80), interests, scene: clip(f.cover, 120), color: COVERS[Object.keys(profiles).length % COVERS.length], joined: new Date().toISOString() };
 }
 
 // ---- Posts ----
@@ -147,6 +148,30 @@ let trig = {};
 try { trig = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch {}
 const input = trig.input || {};
 
+// Cover photos: start one picture per profile, then collect it on a later run. Never fails the run.
+function covers(max) {
+  const t0 = Date.now(); let started = 0, changed = false;
+  for (const k of kinsList()) {
+    const p = profiles[k.id];
+    if (!p || p.cover || Date.now() - t0 > 4 * 60000) continue;
+    try {
+      if (p.coverJob) {
+        const out = `cover-${k.id}.png`, r = run(["media", p.coverJob, "--out", out, "--no-wait"]);
+        if (r.code === 0) { p.cover = out; delete p.coverJob; changed = true; }
+        else if (r.code !== 3) { delete p.coverJob; p.coverTries = (p.coverTries || 0) + 1; changed = true; }
+      } else if ((p.coverTries || 0) < 2 && started < max) {
+        const scene = p.scene || "a place that feels like their everyday life, wide and atmospheric";
+        const r = run(["picture", `A wide, editorial cover photo. ${scene}`, "--kin", k.id, "--aspect", "landscape", "--no-wait"]);
+        const job = r.out.split(/\s+/).filter(Boolean).pop();
+        if (r.code === 0 && job) { p.coverJob = job; started++; } else p.coverTries = (p.coverTries || 0) + 1;
+        changed = true;
+      }
+    } catch {}
+  }
+  if (changed) { try { saveProfiles(); } catch {} }
+  return started;
+}
+
 function setupProfiles() {
   const list = kinsList();
   if (!list.length) failed("No Kins are attached to this app yet. Open the app's settings in Kindroid, choose Kins, then try again.");
@@ -161,7 +186,9 @@ function setupProfiles() {
     // A first post, so the feed isn't empty. Any Kin without one gets theirs on the next scheduled run.
     if (Date.now() - t0 < 4 * 60000 && makePost(k.id, "folio")) savePosts();
   }
+  const cv = covers(3);
   const msg = [
+    cv ? "Cover photos are on their way." : "",
     made.length ? `Created ${made.join(", ")}.` : "",
     had.length ? `${had.join(", ")} already had ${had.length > 1 ? "profiles" : "a profile"}.` : "",
     missed.length ? `${missed.join(", ")} didn't answer. Try again in a minute.` : "",
@@ -191,6 +218,7 @@ function scheduled() {
     const post = makePost(k.id, f === m ? pick(["folio", "murmur"]) : f < m ? "folio" : "murmur");
     if (post) { savePosts(); made.push(`${k.name} on ${PLAT[post.platform]}`); }
   }
+  covers(3);
   if (!made.length && tried) done(`Nothing posted. ${tried === 1 ? "A Kin" : tried + " Kins"} didn't answer, so they'll try again at the next run.`);
   done(made.length ? `New posts: ${made.join(", ")}.` : "Nothing new.");
 }
