@@ -26,6 +26,7 @@ function when(iso) {
 let KINS = [], cur = "", tab = "feed";
 let profiles = {}, posts = [], snaps = [], state = {}, me = null;
 let accounts = {}, currentAccount = "default";
+let setupStep = 0; // 0 welcome, 1 setup
 let settings = { media: "", theme: "light", tz: "" }, reactions = {}, seen = {};
 let loaded = {}, open = {}, replyTo = {}, drafts = {}, busy = {}, mediaURL = {}, asked = {};
 const REACTS = ["", "", "", "", "", "", "", ""];
@@ -786,36 +787,51 @@ const MEDIA = [
  ["some", "A little", "About 2 photos a day and 1 short video a week. Easy on credits."],
  ["lots", "Lots", "About 6 photos a day and 3 videos a week. Uses a lot of image credits."],
 ];
-function renderSetup(m) {
+function renderWelcome(m) {
   const c = mk("section", "card setup");
-  c.append(mk("h1", "", "Welcome to Parallel"));
-  c.append(mk("p", "sub", "Each persona has her own social media. Your Kins post on Folio, Aperture, Murmur and Ephemera, and their friends comment."));
+  c.append(mk("h1", "", "Parallel"));
+  c.append(mk("p", "sub", "Private social media for your Kins. Each persona keeps her own accounts and relationship graph."));
+  const items = [
+    ["Folio", "Longer posts and walls."],
+    ["Aperture", "Photos only."],
+    ["Murmur", "Short thoughts."],
+    ["Ephemera", "Stories that mix photo and text."]
+  ];
+  items.forEach(([n, d]) => {
+    const row = mk("div", "wrow");
+    row.append(mk("b", "", n), mk("span", "", d));
+    c.append(row);
+  });
+  c.append(mk("p", "hint", "Kins post from their backstory. Friends comment according to the roles you set for that persona. Switch personas at the top to change accounts."));
+  c.append(btn("big", "Next", () => { setupStep = 1; render(); }));
+  m.append(c);
+}
+function renderSetup(m) {
+  if (setupStep === 0) return renderWelcome(m);
+  const c = mk("section", "card setup");
+  c.append(mk("h1", "", "Set up"));
+  c.append(mk("p", "sub", "Choose how much media they post, then create profiles. You can add notes if you want specific details."));
   c.append(mk("h3", "", "Friend photos"));
-  c.append(mk("p", "hint", "Realistic faces come from Pollinations. Only a generic description is sent. Photos take a few minutes and show initials until ready."));
   const af = mk("div", "btnrow");
   [[true, "AI photos"], [false, "Initials only"]].forEach(([v, t]) => af.append(btn("pill" + ((settings.aiFaces !== false) === v ? " main" : ""), t, () => { settings.aiFaces = v; render(); })));
   c.append(af);
-  c.append(mk("h3", "", "How much media"));
-  c.append(mk("p", "hint", "Pictures and videos of your Kin use image credits. You can change this later in Settings."));
+  c.append(mk("h3", "", "Media"));
   MEDIA.forEach(([k, t, d]) => {
     const b = btn("choice" + (settings.media === k ? " on" : ""), "", () => { settings.media = k; render(); });
     b.append(mk("b", "", t), mk("small", "", d));
     c.append(b);
   });
-  c.append(mk("h3", "", "Optional notes"));
-  c.append(mk("p", "hint", "Anything the profiles should get right. Their backstory is used either way."));
+  c.append(mk("h3", "", "Notes (optional)"));
+  c.append(mk("p", "hint", "Backstory is used either way. Add anything you want emphasized."));
   KINS.slice(0, 6).filter((k) => !profiles[k.id]).forEach((k) => {
     const l = mk("label", "field"); l.append(mk("small", "", k.name));
-    const t = mk("textarea"); t.rows = 2; t.maxLength = 600; t.placeholder = "Birthday, job, hometown, relationship details..."; t.value = facts[k.id] || ""; t.dataset.input = "facts-" + k.id;
+    const t = mk("textarea"); t.rows = 2; t.maxLength = 600; t.placeholder = "Birthday, job, hometown..."; t.value = facts[k.id] || ""; t.dataset.input = "facts-" + k.id;
     t.oninput = () => { facts[k.id] = t.value; };
     l.append(t); c.append(l);
-    const l2 = mk("label", "field"); l2.append(mk("small", "", k.name + " friends (optional)"));
-    const t2 = mk("textarea"); t2.rows = 2; t2.maxLength = 600; t2.placeholder = "Name, relation, short note"; t2.value = storyFriends[k.id] || ""; t2.dataset.input = "sf-" + k.id;
-    t2.oninput = () => { storyFriends[k.id] = t2.value; };
-    l2.append(t2); c.append(l2);
   });
   c.append(btn("big", busy.setup ? "Setting up..." : "Create profiles", startSetup));
-  if (busy.setup) { const t = mk("div", "typing center"); t.append(mk("span", "", nameOf(cur) + " is filling in their profile"), mk("i"), mk("i"), mk("i")); c.append(t); }
+  c.append(btn("pill", "Back", () => { setupStep = 0; render(); }));
+  if (busy.setup) { const t = mk("div", "typing center"); t.append(mk("span", "", "Creating profiles..."), mk("i"), mk("i"), mk("i")); c.append(t); }
   if (setupErr && !busy.setup) c.append(mk("p", "seterr", setupErr));
   m.append(c);
 }
