@@ -171,7 +171,13 @@ function scheduled() {
   let tried = 0;
   for (const k of kinsList()) {
     if (Date.now() - t0 > 4 * 60000) break;
-    if (!profiles[k.id]) continue;
+    if (!profiles[k.id]) {
+      // Fill in missing profiles in the background, so nobody has to keep the screen open.
+      const p = makeProfile(k.id);
+      if (!p) continue;
+      profiles[k.id] = p; saveProfiles(); made.push(`${k.name} (profile)`);
+      tell(k.id, `You now have a profile on Parallel (@${p.handle}), a private feed that only your person can see. You post there on Folio and Murmur.`, "parallel-profile", 168);
+    }
     const today = posts.filter((x) => x.kin === k.id && dayOf(x.at) === dayOf(Date.now()));
     const firstEver = !posts.some((x) => x.kin === k.id);
     // About two posts a day each, spread over the day's runs.
