@@ -1,0 +1,487 @@
+{
+ "kin": 1,
+ "name": "Parallel",
+ "purpose": "Private social media for your Kins. Each persona has her own accounts and relationship graph. Folio, Aperture (photos only), Murmur, Ephemera stories.",
+ "triggers": [
+  {
+   "on": "schedule",
+   "cron": "0 9,13,17,21 * * *",
+   "tz": "user"
+  }
+ ],
+ "run": {
+  "entry": "node main.js",
+  "timeout": "10m"
+ },
+ "screens": [
+  {
+   "slot": "panel",
+   "entry": "screen/index.html",
+   "title": "Kin Social Media Hub"
+  }
+ ],
+ "actions": [
+  {
+   "name": "make_profile",
+   "description": "Sets up the Kin's social media profile and first posts, with any details their person gives, from the Kin Social Media Hub screen.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "kin": {
+      "type": "string"
+     },
+     "facts": {
+      "type": "string"
+     },
+     "friends": {
+      "type": "string"
+     }
+    }
+   },
+   "by": [
+    "user"
+   ]
+  },
+  {
+   "name": "post_now",
+   "description": "Asks the Kin to post now on Folio, Aperture or Murmur, from the Kin Social Media Hub screen.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "kin": {
+      "type": "string"
+     },
+     "platform": {
+      "type": "string",
+      "enum": [
+       "pages",
+       "pics",
+       "chatter",
+       "any"
+      ]
+     },
+     "about": {
+      "type": "string"
+     }
+    }
+   },
+   "by": [
+    "user"
+   ]
+  },
+  {
+   "name": "edit_profile",
+   "description": "Saves their corrections to the Kin's profile (name, handle, bio, work, school, city, hometown, relationship, birthday), from the Kin Social Media Hub screen.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "kin": {
+      "type": "string"
+     },
+     "fields": {
+      "type": "object"
+     }
+    },
+    "required": [
+     "fields"
+    ]
+   },
+   "by": [
+    "user"
+   ]
+  },
+  {
+   "name": "edit_friends",
+   "description": "Saves their changes to the Kin's friends list (rename, add, remove, man or woman, hater), from the Kin Social Media Hub screen.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "kin": {
+      "type": "string"
+     },
+     "friends": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     }
+    },
+    "required": [
+     "friends"
+    ]
+   },
+   "by": [
+    "user"
+   ]
+  },
+  {
+   "name": "set_kin_friends",
+   "description": "Sets which of their other Kins this Kin is friends with, both ways, from the Kin Social Media Hub screen. Only Kin friends see and comment on each other's posts.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "kin": {
+      "type": "string"
+     },
+     "friends": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "rels": {
+      "type": "object",
+      "description": "How each connected Kin is related to this Kin, by Kin id (like mother or best friend)."
+     }
+    },
+    "required": [
+     "friends"
+    ]
+   },
+   "by": [
+    "user"
+   ]
+  },
+  {
+   "name": "set_photo",
+   "description": "Uses their own uploaded picture for a friend, the Kin's profile pic or cover, or makes a fresh AI photo, from the Kin Social Media Hub screen.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "kin": {
+      "type": "string"
+     },
+     "target": {
+      "type": "string"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "upload",
+       "regen"
+      ]
+     }
+    },
+    "required": [
+     "target"
+    ]
+   },
+   "by": [
+    "user"
+   ]
+  },
+  {
+   "name": "friend_wall",
+   "description": "Has one of the Kin's NPC friends write on their Folio wall, from the Kin Social Media Hub screen.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "kin": {
+      "type": "string"
+     }
+    }
+   },
+   "by": [
+    "user"
+   ]
+  },
+  {
+   "name": "comment",
+   "description": "Sends their comment on one of the Kin's posts and gets the Kin's reply, from the Kin Social Media Hub screen.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "kin": {
+      "type": "string"
+     },
+     "post": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "replyTo": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "post",
+     "text"
+    ]
+   },
+   "by": [
+    "user"
+   ]
+  },
+  {
+   "name": "wall_post",
+   "description": "Posts their message on the Kin's Folio wall and gets the Kin's reply, from the Kin Social Media Hub screen.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "kin": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ]
+   },
+   "by": [
+    "user"
+   ]
+  },
+  {
+   "name": "send_snap",
+   "description": "Sends their Ephemera snap (words or a selfie) to the Kin, who snaps back, from the Kin Social Media Hub screen.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "kin": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     },
+     "sticker": {
+      "type": "string"
+     },
+     "bg": {
+      "type": "integer"
+     },
+     "photo": {
+      "type": "boolean"
+     }
+    }
+   },
+   "by": [
+    "user"
+   ]
+  },
+  {
+   "name": "check_media",
+   "description": "Checks on pictures and videos still being made, and adds faces to their NPC friends, from the Kin Social Media Hub screen.",
+   "input": {
+    "type": "object",
+    "properties": {}
+   },
+   "by": [
+    "user"
+   ]
+  },
+  {
+   "name": "profile_pic",
+   "description": "Has the Kin take a profile picture (uses 1 image credit), from the Kin Social Media Hub screen.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "kin": {
+      "type": "string"
+     },
+     "redo": {
+      "type": "boolean"
+     }
+    }
+   },
+   "by": [
+    "user"
+   ]
+  },
+  {
+   "name": "post_social",
+   "description": "Use when you want to post on your Kin Social Media Hub: Folio (life updates), Aperture (photo posts) or Murmur (short hot takes). Give the platform and what the post is about.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "platform": {
+      "type": "string",
+      "enum": [
+       "pages",
+       "quick pics",
+       "chatterbox"
+      ]
+     },
+     "about": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "platform",
+     "about"
+    ]
+   },
+   "by": [
+    "kin"
+   ]
+  },
+  {
+   "name": "social_feed",
+   "description": "Use to see your recent Kin Social Media Hub posts, likes and what your person and friends commented, and your Ephemera snap streak.",
+   "input": {
+    "type": "object",
+    "properties": {}
+   },
+   "by": [
+    "kin"
+   ]
+  },
+  {
+   "name": "my_profile",
+   "description": "Saves the person's own Kin Social Media Hub profile (name, handle, bio, their own uploaded picture, which Kins see their posts and how each Kin is related to them), from the screen.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "fields": {
+      "type": "object"
+     },
+     "see": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "rels": {
+      "type": "object"
+     },
+     "photo": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "fields"
+    ]
+   },
+   "by": [
+    "user"
+   ]
+  },
+  {
+   "name": "my_post",
+   "description": "Posts the person's own Folio, Aperture or Murmur post (text and an optional uploaded photo), then their Kins comment, from the screen.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "platform": {
+      "type": "string",
+      "enum": [
+       "pages",
+       "pics",
+       "chatter"
+      ]
+     },
+     "text": {
+      "type": "string"
+     },
+     "photo": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "platform"
+    ]
+   },
+   "by": [
+    "user"
+   ]
+  },
+  {
+   "name": "translate",
+   "description": "Translates a post or comment into English for the person, from the Social Media Hub screen.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string"
+     },
+     "to": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ]
+   },
+   "by": [
+    "user"
+   ]
+  },
+  {
+   "name": "setup_all",
+   "description": "One-button setup: creates or refreshes profiles for all attached Kins from their backstories, from the Kin Social Media Hub screen.",
+   "input": {
+    "type": "object",
+    "properties": {}
+   },
+   "by": [
+    "user"
+   ]
+  },
+  {
+   "name": "refresh_bio",
+   "description": "Refreshes the Kin's bio from their current backstory and memories, from the Kin Social Media Hub screen.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "kin": {
+      "type": "string"
+     }
+    }
+   },
+   "by": [
+    "user"
+   ]
+  },
+  {
+   "name": "set_cover",
+   "description": "Sets or regenerates the Kin's cover photo (uses 1 image credit if AI), from the Kin Social Media Hub screen.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "kin": {
+      "type": "string"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "upload",
+       "regen"
+      ]
+     }
+    }
+   },
+   "by": [
+    "user"
+   ]
+  },
+  {
+   "name": "switch_account",
+   "description": "Switches the active persona account (or creates a new one) so each persona has her own social media set and relationship graph, from the Kin Social Media Hub screen.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "create": {
+      "type": "boolean"
+     }
+    }
+   },
+   "by": [
+    "user"
+   ]
+  }
+ ],
+ "grants": [
+  "kin:read",
+  "kin:picture",
+  "net:image.pollinations.ai",
+  "ai:kin/flash"
+ ]
+}

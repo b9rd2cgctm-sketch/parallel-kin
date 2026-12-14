@@ -1,0 +1,99 @@
+[hidden] { display: none !important; }
+/* Kin Social Media Hub — Vogue editorial: minimal, elegant, high-fashion restraint. */
+body[data-theme="light"] { --bg:#faf8f5; --card:#ffffff; --ink:#111111; --soft:#6b6b6b; --line:#e8e4de; --bub:#f3f0eb; --field:#f7f5f2; }
+body[data-theme="dark"]  { --bg:#0c0c0c; --card:#161616; --ink:#f5f5f5; --soft:#a0a0a0; --line:#2a2a2a; --bub:#1e1e1e; --field:#1a1a1a; }
+body { --acc:#111111; --acc2:#333333; }
+body[data-tab="pics"] { --acc:#111; }
+body[data-tab="chatter"] { --acc:#111; }
+body[data-tab="snap"] { --acc:#111; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; letter-spacing: 0.01em; }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: none; }
+.app { max-width: 720px; margin: 0 auto; padding: 0 16px 80px; }
+
+.top { display: flex; align-items: center; justify-content: space-between; padding: 20px 0 12px; border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand b { font-family: Georgia, "Times New Roman", Times, serif; font-size: 22px; font-weight: 400; letter-spacing: -0.02em; }
+.brand small { display: block; color: var(--soft); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; margin-top: 2px; }
+.hbtns { display: flex; gap: 8px; }
+.iconbtn { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; position: relative; }
+.iconbtn:hover { background: var(--bub); }
+.belldot { position: absolute; top: 4px; right: 4px; background: #111; color: #fff; border-radius: 50%; font-size: 9px; min-width: 14px; height: 14px; display: grid; place-items: center; font-style: normal; font-weight: 600; }
+
+.kinbar { display: flex; gap: 8px; align-items: center; padding: 12px 0; flex-wrap: wrap; }
+.ddlabel { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--soft); }
+select.dd { font: inherit; font-size: 13px; padding: 6px 28px 6px 10px; border: 1px solid var(--line); background: transparent; border-radius: 4px; color: var(--ink); appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath fill='none' stroke='%23111' stroke-width='1.5' d='M1 1l5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; }
+
+.tabs { display: flex; gap: 0; border-bottom: 1px solid var(--line); margin: 8px 0 16px; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button { padding: 10px 12px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 500; color: var(--soft); border-bottom: 2px solid transparent; white-space: nowrap; }
+.tabs button.on { color: var(--ink); border-bottom-color: var(--ink); }
+.tabs i { display: none; } /* editorial: no emoji icons in nav */
+
+main { min-height: 60vh; }
+
+.status { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 13px; max-width: 90%; text-align: center; z-index: 20; }
+
+.sheet { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 30; display: grid; place-items: end center; }
+.feedpost { padding: 16px; margin-bottom: 12px; }
+.fphead { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: none; padding: 0; }
+.fpwho { flex: 1; min-width: 0; }
+.fpwho b { display: block; font-size: 14px; }
+.fpwho small { display: block; color: var(--soft); font-size: 12px; margin-top: 1px; }
+.fpapp { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--soft); flex-shrink: 0; }
+.sheetbox h3 { font-family: Georgia, "Times New Roman", Times, serif; font-weight: 400; font-size: 16px; margin: 24px 0 8px; letter-spacing: -0.01em; }
+.sheetbox .pill { border-radius: 2px; letter-spacing: 0.04em; }
+.viewer { position: fixed; inset: 0; background: #000; z-index: 40; display: grid; place-items: center; }
+
+/* Cards & posts */
+.card, .fbpost, .picpost, .chatterpost { background: var(--card); border: 1px solid var(--line); border-radius: 4px; margin-bottom: 16px; overflow: hidden; }
+.phead { display: flex; gap: 12px; align-items: center; padding: 14px 16px 8px; }
+.pt { flex: 1; min-width: 0; }
+.pt small, .pname small { color: var(--soft); font-size: 12px; letter-spacing: 0.02em; }
+.pname { font-family: Georgia, "Times New Roman", serif; font-size: 16px; font-weight: 400; }
+.ptext { padding: 0 16px 12px; font-size: 15px; line-height: 1.6; white-space: pre-wrap; }
+.media { width: 100%; display: block; max-height: 640px; object-fit: cover; background: #f0eee9; }
+.developing { display: grid; place-items: center; height: 280px; background: var(--bub); color: var(--soft); font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; }
+
+.counts { display: flex; gap: 16px; padding: 8px 16px; color: var(--soft); font-size: 12px; letter-spacing: 0.04em; border-top: 1px solid var(--line); }
+.acts { display: flex; gap: 4px; padding: 4px 12px 8px; border-top: 1px solid var(--line); }
+.act { padding: 8px 12px; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--soft); border-radius: 4px; }
+.act:hover, .act.on { color: var(--ink); background: var(--bub); }
+
+/* Profile */
+.pid { padding: 24px 0; text-align: center; }
+.pid h1 { font-family: Georgia, "Times New Roman", serif; font-size: 32px; font-weight: 400; letter-spacing: -0.03em; margin: 8px 0 4px; }
+.cover { width: 100%; height: 220px; object-fit: cover; background: var(--bub); display: block; }
+.av { border-radius: 50%; object-fit: cover; background: var(--bub); }
+.about .arow { display: flex; gap: 12px; padding: 6px 0; font-size: 14px; }
+.ai { width: 24px; text-align: center; color: var(--soft); }
+.chip { display: inline-block; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; margin: 2px; letter-spacing: 0.04em; }
+.friends { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 16px; margin-top: 12px; }
+.friend { text-align: center; }
+.friend small { color: var(--soft); font-size: 11px; }
+
+/* Buttons & forms */
+.pill, .btnrow button, button.main { padding: 10px 18px; border: 1px solid var(--ink); border-radius: 999px; font-size: 13px; letter-spacing: 0.04em; }
+button.main { background: var(--ink); color: var(--bg); }
+.pill.small { padding: 6px 12px; font-size: 12px; }
+input, textarea, select { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--field); font: inherit; color: inherit; }
+.hint { color: var(--soft); font-size: 13px; padding: 8px 0; }
+
+/* Sheets & misc */
+.phead { padding: 0 0 12px; }
+.x { font-size: 20px; padding: 4px 8px; }
+.notif { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); text-align: left; width: 100%; }
+.notif.new { background: var(--bub); margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
+.ntext { flex: 1; }
+.ntext small { display: block; color: var(--soft); font-size: 11px; margin-top: 2px; }
+
+/* Responsive tweaks */
+@media (min-width: 600px) {
+  .app { padding: 0 24px 80px; }
+  .pid h1 { font-size: 40px; }
+}
+
+.accounts { display: flex; gap: 6px; margin-right: 8px; flex-wrap: wrap; }
+.accounts .kchip { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+
