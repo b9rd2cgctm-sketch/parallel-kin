@@ -3,32 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <title>Parallel</title>
 <link rel="stylesheet" href="style.css">
-<script src="fit.js" data-wide="860"></script>
 </head>
-<body data-theme="light">
-<div class="app">
-  <div class="chrome">
-  <header class="top">
-    <div class="brand"><b>PARALLEL</b></div>
-    <div class="hbtns"><button class="iconbtn bellbtn" id="bell" aria-label="Replies to you">•<em id="belldot" hidden></em></button><button class="iconbtn" id="gear" aria-label="Settings">⚙</button></div>
+<body>
+<div class="page">
+  <header class="mast" id="mast">
+    <h1 class="logo">Parallel</h1>
+    <div class="bar" aria-hidden="true"></div>
+    <p class="busytext" id="busytext"></p>
   </header>
-  <div id="kinbar" class="kinbar"></div>
-  <nav class="tabs" id="tabs">
-    <button data-tab="feed" class="on">Feed</button>
-    <button data-tab="pages">Folio</button>
-    <button data-tab="pics">Aperture</button>
-    <button data-tab="chatter">Murmur</button>
-    <button data-tab="snap">Ephemera</button>
-  </nav>
-</div>
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
   <main id="main"></main>
-  <div id="status" class="status" role="status"></div>
 </div>
-<div id="sheet" class="sheet" hidden><div class="sheetbox" id="sheetbox"></div></div>
-<div id="viewer" class="viewer" hidden></div>
-<script src="art.js"></script>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
 </body>
 </html>
