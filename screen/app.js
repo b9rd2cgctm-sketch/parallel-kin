@@ -850,7 +850,7 @@ async function startSetup() {
  if (!r) setupErr = `${k.name} took too long to answer. Tap the button to try again.`;
  else if (r.ok === false) setupErr = r.summary || r.error || `${k.name} couldn't set up their profile. Tap the button to try again.`;
  }
- busy.setup = false; reload(); render();
+ busy.setup = false; settings.onboarded = true; saveSettings(); reload(); render();
 }
 function renderSettings(m) {
   const c = mk("section", "card setup");
@@ -934,7 +934,7 @@ function renderFeed(m) {
 }
 
 // ---------- Render ----------
-document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => { tab = b.dataset.tab; window.scrollTo(0, 0); render(); });
+document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => { settingsOpen = false; tab = b.dataset.tab; window.scrollTo(0, 0); render(); });
 function render() {
  const logoEl = $("logo"); if (logoEl) logoEl.innerHTML = LOGO;
  updateBell();
@@ -973,7 +973,7 @@ function render() {
  const m = $("main"); m.replaceChildren();
  if (!loaded["settings.json"]) { m.append(empty("Loading...")); return; }
   if (settingsOpen) { renderSettings(m); return; }
-  if (!Object.keys(profiles).length) { renderSetup(m); return; }
+  if (!settings.onboarded) { renderSetup(m); return; }
  if (tab === "feed" && settings.media && Object.keys(profiles).length) { renderFeed(m); return; }
  if (cur === "me") { renderMe(m); if (sheetFor) { const x = posts.find((y) => y.id === sheetFor); if (x) openPic(x); } if (focused) { const t = document.querySelector(`[data-input="${focused}"]`); if (t) t.focus(); } return; }
  const p = prof();
