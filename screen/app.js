@@ -795,7 +795,7 @@ function renderWelcome(m) {
     ["Folio", "Longer posts and walls."],
     ["Aperture", "Photos only."],
     ["Murmur", "Short thoughts."],
-    ["Ephemera", "Stories that mix photo and text."]
+    ["Ephemera", "Disappearing stories. Photo and a short line."]
   ];
   items.forEach(([n, d]) => {
     const row = mk("div", "wrow");
