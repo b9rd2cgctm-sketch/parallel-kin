@@ -23,7 +23,13 @@ function when(iso) {
  return d.toLocaleDateString([], { month: "long", day: "numeric" }) + " at " + clock(d);
 }
 
-let KINS = [], cur = "", tab = "feed";
+let KINS = [], ALLKINS = [], personas = [], cur = "", tab = "feed";
+// The Kins of the persona on screen (personas come from Kindroid: each Kin says who its person is).
+function applyKins() {
+  const p = personas.find((x) => x.id === currentAccount);
+  KINS = ALLKINS.filter((k) => !personas.length || (p && p.kins.includes(k.id)));
+  if (cur !== "me" && !KINS.some((k) => k.id === cur)) cur = (KINS[0] || {}).id || "";
+}
 let profiles = {}, posts = [], snaps = [], state = {}, me = null;
 let accounts = {}, currentAccount = "default";
 let setupStep = 0;
@@ -87,10 +93,10 @@ function sendAct(a) {
  a.timer = setTimeout(() => { if (actQ[0] === a) { actQ.shift(); actBusy = false; a.res(null); pump(); } }, 600000);
 }
 function load() {
- ["profiles.json", "posts.json", "snaps.json", "state.json", "settings.json", "reactions.json", "seen.json"].forEach((path) => post({ kin: "files.read", path }));
+ ["personas.json", "profiles.json", "posts.json", "snaps.json", "state.json", "settings.json", "reactions.json", "seen.json"].forEach((path) => post({ kin: "files.read", path }));
  post({ kin: "kins" });
 }
-const reload = () => ["profiles.json", "posts.json", "snaps.json", "state.json"].forEach((path) => post({ kin: "files.read", path }));
+const reload = () => ["personas.json", "profiles.json", "posts.json", "snaps.json", "state.json"].forEach((path) => post({ kin: "files.read", path }));
 const saveSettings = () => post({ kin: "files.write", path: "settings.json", body: JSON.stringify(settings) });
 const saveReactions = () => post({ kin: "files.write", path: "reactions.json", body: JSON.stringify(reactions) });
 const saveSeen = () => post({ kin: "files.write", path: "seen.json", body: JSON.stringify(seen) });
@@ -128,16 +134,19 @@ window.addEventListener("message", (ev) => {
  }
  else if (d.path === "snaps.json") snaps = (parse(d.body, {}).snaps || []).filter((x) => (x.account || "default") === currentAccount);
  else if (d.path === "state.json") state = parse(d.body, {}) || {};
+ else if (d.path === "personas.json") personas = (parse(d.body, {}).personas || []);
  else if (d.path === "settings.json") { settings = Object.assign(settings, parse(d.body, {})); applyTheme(); }
  else if (d.path === "reactions.json") reactions = parse(d.body, {}) || {};
  else if (d.path === "seen.json") seen = parse(d.body, {}) || {};
  else if (d.path) { asked[d.path] = Date.now() + 20000; setTimeout(render, 20500); return; }
+ applyKins();
  freshen();
  jumpToReply();
  render();
  } else if (d.kin === "kins" && d.ok) {
- KINS = (d.kins || []).filter((x) => x && x.id);
- if (cur !== "me" && !KINS.some((k) => k.id === cur)) cur = (typeof d.current === "string" && KINS.some((k) => k.id === d.current) ? d.current : (KINS[0] || {}).id) || "";
+ ALLKINS = (d.kins || []).filter((x) => x && x.id);
+ if (typeof d.current === "string" && ALLKINS.some((k) => k.id === d.current)) cur = d.current;
+ applyKins();
  jumpToReply();
  render();
  } else if (d.kin === "files.write" && writes[d.path]) {
@@ -803,7 +812,7 @@ function renderWelcome(m) {
     row.append(mk("b", "", n), mk("span", "", d));
     c.append(row);
   });
-  c.append(mk("p", "hint", "Kins post from their backstory. Friends comment according to the roles you set for that persona. Switch personas at the top to change accounts."));
+  c.append(mk("p", "hint", "Kins post from their backstory. Friends comment according to the roles you set for that persona. Each persona is the person their Kins talk to. Switch personas at the top."));
   c.append(btn("big", "Next", () => { setupStep = 1; render(); }));
   m.append(c);
 }
@@ -837,21 +846,24 @@ function renderSetup(m) {
     l.append(t);
     c.append(l);
   });
-  c.append(btn("big", busy.setup ? "Setting up..." : "Create profiles", startSetup));
+  c.append(btn("big", busy.setup ? "Setting up..." : "Create profiles", () => startSetup()));
   c.append(btn("pill", "Back", () => { setupStep = 0; render(); }));
   if (busy.setup) { const t = mk("div", "typing center"); t.append(mk("span", "", "Creating profiles..."), mk("i"), mk("i"), mk("i")); c.append(t); }
   if (setupErr && !busy.setup) c.append(mk("p", "seterr", setupErr));
   m.append(c);
 }
-async function startSetup() {
+async function startSetup(one) {
+  const kinId = typeof one === "string" ? one : "";
   if (!settings.media) return say("Pick how much media first.", true);
   if (busy.setup) return;
-  if (!KINS.length) return say("No Kins loaded yet. Wait a moment and try again.", true);
+  if (!ALLKINS.length) return say("No Kins loaded yet. Wait a moment and try again.", true);
   saveSettings();
   busy.setup = true;
   setupErr = "";
   render();
-  const r = await act("setup_all", {}, "Setting up profiles...");
+  const r = kinId
+    ? await act("make_profile", { kin: kinId, facts: facts[kinId] || "", friends: storyFriends[kinId] || "" }, "Setting up their profile...")
+    : await act("setup_all", { facts, friends: storyFriends }, "Setting up profiles...");
   busy.setup = false;
   if (!r || r.ok === false) {
     setupErr = (r && (r.summary || r.error)) || "Setup failed. Try again.";
@@ -868,9 +880,9 @@ function renderSettings(m) {
   const c = mk("section", "card setup");
   c.append(mk("h1", "", "Settings"));
   c.append(btn("pill", "Done", () => { settingsOpen = false; render(); }));
-  c.append(btn("pill main", "Set up profiles for all Kins", () => {
+  c.append(btn("pill main", "Create missing profiles", () => {
     settingsOpen = false;
-    act("setup_all", {}, "Setting up profiles from your Kins...").then((r) => {
+    act("setup_all", { facts, friends: storyFriends }, "Setting up profiles from your Kins...").then((r) => {
       if (r && r.ok !== false) { settings.onboarded = true; saveSettings(); }
       say(r && r.summary ? r.summary : "Profiles set up.");
       reload();
@@ -958,19 +970,8 @@ function render() {
  const kb = $("kinbar"); kb.replaceChildren(); kb.hidden = false;
  // Persona dropdown
  const personaSel = mk("select", "dd");
- Object.entries(accounts).forEach(([id, a]) => {
- const o = mk("option", "", a.name || id); o.value = id; if (id === currentAccount) o.selected = true; personaSel.append(o);
- });
- const newO = mk("option", "", "+ New persona"); newO.value = "__new"; personaSel.append(newO);
- personaSel.onchange = () => {
- if (personaSel.value === "__new") {
- const name = window.prompt("Persona name");
- if (name) act("switch_account", { id: name.toLowerCase().replace(/\W+/g, "-").slice(0, 24), name, create: true }, "Creating…").then(() => reload());
- else personaSel.value = currentAccount;
- } else if (personaSel.value !== currentAccount) {
- act("switch_account", { id: personaSel.value }, "Switching…").then(() => reload());
- }
- };
+ personas.forEach((p) => { const o = mk("option", "", p.name); o.value = p.id; if (p.id === currentAccount) o.selected = true; personaSel.append(o); });
+ personaSel.onchange = () => { if (personaSel.value !== currentAccount) act("switch_account", { id: personaSel.value }, "Switching…").then(() => reload()); };
  // Kin dropdown
  const kinSel = mk("select", "dd");
  if (Object.keys(profiles).length) {
@@ -980,7 +981,8 @@ function render() {
     const o = mk("option", "", k.name); o.value = k.id; if (k.id === cur) o.selected = true; kinSel.append(o);
   });
  kinSel.onchange = () => { cur = kinSel.value; if (cur === "me" && tab === "feed") tab = "pages"; render(); };
- kb.append(mk("span", "ddlabel", "Persona"), personaSel, mk("span", "ddlabel", "Kin"), kinSel);
+ if (personas.length > 1) kb.append(mk("span", "ddlabel", "Persona"), personaSel);
+ kb.append(mk("span", "ddlabel", "Kin"), kinSel);
  const unseen = snaps.some((s) => s.kin === cur && s.by === "kin" && !seen[s.id]);
  
  const m = $("main"); m.replaceChildren();
@@ -999,7 +1001,7 @@ function render() {
  const l2 = mk("label", "field"); l2.append(mk("small", "", `${nameOf(cur)}'s friends from your story (optional)`));
  const t2 = mk("textarea"); t2.rows = 2; t2.maxLength = 600; t2.placeholder = "e.g. Jae, best friend, man. Auntie Sunja, nosy aunt."; t2.value = storyFriends[cur] || ""; t2.dataset.input = "sf-" + cur; t2.oninput = () => { storyFriends[cur] = t2.value; };
  l2.append(t2); c.append(l2);
- c.append(btn("big", busy.setup ? "Setting up… " : "Make their profile ", startSetup));
+ c.append(btn("big", busy.setup ? "Setting up… " : "Make their profile ", () => startSetup(cur)));
  if (busy.setup) { const tp = mk("div", "typing center"); tp.append(mk("span", "", `${nameOf(cur)} is filling in their profile and inviting friends`), mk("i"), mk("i"), mk("i")); c.append(tp); }
  if (setupErr && !busy.setup) c.append(mk("p", "seterr", setupErr));
  $("sub").textContent = `setting up ${nameOf(cur)} `;

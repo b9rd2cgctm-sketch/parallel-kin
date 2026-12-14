@@ -22,6 +22,44 @@
  ],
  "actions": [
   {
+   "name": "post_social",
+   "description": "Use when you want to post on your Kin Social Media Hub: Folio (life updates), Aperture (photo posts) or Murmur (short hot takes). Give the platform and what the post is about.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "platform": {
+      "type": "string",
+      "enum": [
+       "pages",
+       "quick pics",
+       "chatterbox"
+      ]
+     },
+     "about": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "platform",
+     "about"
+    ]
+   },
+   "by": [
+    "kin"
+   ]
+  },
+  {
+   "name": "social_feed",
+   "description": "Use to see your recent Kin Social Media Hub posts, likes and what your person and friends commented, and your Ephemera snap streak.",
+   "input": {
+    "type": "object",
+    "properties": {}
+   },
+   "by": [
+    "kin"
+   ]
+  },
+  {
    "name": "make_profile",
    "description": "Sets up the Kin's social media profile and first posts, with any details their person gives, from the Kin Social Media Hub screen.",
    "input": {
@@ -291,44 +329,6 @@
    ]
   },
   {
-   "name": "post_social",
-   "description": "Use when you want to post on your Kin Social Media Hub: Folio (life updates), Aperture (photo posts) or Murmur (short hot takes). Give the platform and what the post is about.",
-   "input": {
-    "type": "object",
-    "properties": {
-     "platform": {
-      "type": "string",
-      "enum": [
-       "pages",
-       "quick pics",
-       "chatterbox"
-      ]
-     },
-     "about": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "platform",
-     "about"
-    ]
-   },
-   "by": [
-    "kin"
-   ]
-  },
-  {
-   "name": "social_feed",
-   "description": "Use to see your recent Kin Social Media Hub posts, likes and what your person and friends commented, and your Ephemera snap streak.",
-   "input": {
-    "type": "object",
-    "properties": {}
-   },
-   "by": [
-    "kin"
-   ]
-  },
-  {
    "name": "my_profile",
    "description": "Saves the person's own Kin Social Media Hub profile (name, handle, bio, their own uploaded picture, which Kins see their posts and how each Kin is related to them), from the screen.",
    "input": {
@@ -410,10 +410,17 @@
   },
   {
    "name": "setup_all",
-   "description": "One-button setup: creates or refreshes profiles for all attached Kins from their backstories, from the Kin Social Media Hub screen.",
+   "description": "Creates profiles for any attached Kins that do not have one yet, in each persona, from the Kin Social Media Hub screen. Never replaces an existing profile.",
    "input": {
     "type": "object",
-    "properties": {}
+    "properties": {
+     "facts": {
+      "type": "object"
+     },
+     "friends": {
+      "type": "object"
+     }
+    }
    },
    "by": [
     "user"
@@ -458,31 +465,17 @@
   },
   {
    "name": "switch_account",
-   "description": "Switches the active persona account (or creates a new one) so each persona has her own social media set and relationship graph, from the Kin Social Media Hub screen.",
+   "description": "Switches which persona (the person their Kins talk to) the screen shows, from the Kin Social Media Hub screen.",
    "input": {
     "type": "object",
     "properties": {
      "id": {
       "type": "string"
-     },
-     "name": {
-      "type": "string"
-     },
-     "create": {
-      "type": "boolean"
      }
-    }
-   },
-   "by": [
-    "user"
-   ]
-  },
-  {
-   "name": "clear_data",
-   "description": "Clears all profiles, posts and snaps for the current persona in Parallel.",
-   "input": {
-    "type": "object",
-    "properties": {}
+    },
+    "required": [
+     "id"
+    ]
    },
    "by": [
     "user"

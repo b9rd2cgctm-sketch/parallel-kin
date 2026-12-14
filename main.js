@@ -74,7 +74,8 @@ if (!PJ.accounts) {
   PJ = { current: "default", accounts: { default: { name: "Main", me: PJ.me || null, kins: PJ.kins || {} } } };
 }
 const accounts = PJ.accounts;
-let currentAccount = PJ.current && accounts[PJ.current] ? PJ.current : Object.keys(accounts)[0] || "default";
+let uiAccount = PJ.current && accounts[PJ.current] ? PJ.current : Object.keys(accounts)[0] || "default"; // the persona the screen shows
+let currentAccount = uiAccount; // the persona this run is working on right now
 function active() { return accounts[currentAccount] || (accounts[currentAccount] = { name: "Main", me: null, kins: {} }); }
 let profiles = active().kins;
 let me = active().me || null;
@@ -83,12 +84,62 @@ const snaps = (readJSON("snaps.json", {}).snaps || []).map((x) => { if (!x.accou
 const state = Object.assign({ plans: {}, pics: {}, videos: {}, streak: {} }, readJSON("state.json", {}));
 function saveProfiles() {
   active().kins = profiles; active().me = me;
-  writeJSON("profiles.json", { current: currentAccount, accounts });
+  writeJSON("profiles.json", { current: uiAccount, accounts });
 }
 const savePosts = () => writeJSON("posts.json", { posts: posts.slice(-600) });
 const saveSnaps = () => writeJSON("snaps.json", { snaps: snaps.slice(-200) });
 const saveState = () => writeJSON("state.json", state);
 
+// ---- Personas: read from Kindroid, never made up here ----
+// A persona is the person a Kin talks to. Each Kin is asked once who its person is; Kins that give the same name
+// share a persona. The answers are remembered in personas.json, which the screen reads too.
+const slugOf = (n) => String(n).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 24) || "main";
+let PS = readJSON("personas.json", { kins: {} }); // { kins: { kinId: { persona: "sarah", name: "Sarah" } } }
+if (!PS.kins) PS.kins = {};
+function resolvePersonas() {
+  let changed = false;
+  for (const k of kinsList()) {
+    if (PS.kins[k.id]) continue;
+    const t = ask("In one or two words, what name does your person go by? Reply with only that name, nothing else.", k.id);
+    const nm = clip(String(t).split("\n")[0].replace(/[*"“”'.]/g, "").replace(/^(their name is|it is|it's|my person is)\s+/i, ""), 30);
+    if (!nm || nm.split(/\s+/).length > 3) continue; // no usable answer: tried again next time
+    PS.kins[k.id] = { persona: slugOf(nm.split(/\s+/)[0]), name: nm.split(/\s+/)[0] };
+    changed = true;
+  }
+  return changed;
+}
+const accountOf = (kid) => (PS.kins[kid] && PS.kins[kid].persona) || "";
+function syncPersonas() {
+  const attached = kinsList(), changed = resolvePersonas();
+  const list = [];
+  for (const k of attached) {
+    const e = PS.kins[k.id]; if (!e) continue;
+    let p = list.find((x) => x.id === e.persona);
+    if (!p) { p = { id: e.persona, name: e.name, kins: [] }; list.push(p); }
+    p.kins.push(k.id);
+    if (!accounts[e.persona]) accounts[e.persona] = { name: e.name, me: null, kins: {} };
+  }
+  PERSONAS = list; UNASSIGNED = attached.filter((k) => !PS.kins[k.id]).map((k) => k.name);
+  if (list.length && !list.some((p) => p.id === uiAccount)) uiAccount = list[0].id;
+  for (const [aid, a] of Object.entries(accounts)) if (!list.some((p) => p.id === aid) && !Object.keys(a.kins || {}).length && !a.me) delete accounts[aid]; // empty leftovers
+  const out = { kins: PS.kins, personas: PERSONAS, unassigned: UNASSIGNED };
+  if (changed || JSON.stringify(readJSON("personas.json", null)) !== JSON.stringify(out)) writeJSON("personas.json", out);
+  useAccount(uiAccount);
+  if (changed) saveProfiles();
+}
+let PERSONAS = [], UNASSIGNED = [];
+function useAccount(aid) {
+  if (!accounts[aid]) accounts[aid] = { name: aid, me: null, kins: {} };
+  currentAccount = aid; profiles = accounts[aid].kins; me = accounts[aid].me || null;
+}
+// Every profile, on every persona, for Kins attached to the app right now.
+function attachedEntries() {
+  const ids = new Set(kinsList().map((k) => k.id)), out = [];
+  for (const a of Object.values(accounts)) for (const [id, p] of Object.entries(a.kins || {})) if (ids.has(id)) out.push([id, p]);
+  return out;
+}
+
+syncPersonas();
 // Local date and hour where the person lives (the screen saves their time zone).
 function local(d = new Date()) {
   try {
@@ -167,7 +218,7 @@ function pollMedia() {
     changed = true;
     if (r.code === 0) { m.status = "done"; m.path = r.out.split("\n").pop(); } else m.status = "failed";
   }
-  for (const p of Object.values(profiles)) {
+  for (const [, p] of attachedEntries()) {
     for (const key of ["avatar", "cover"]) {
       const m = p[key];
       if (!m || m.status !== "making") continue;
@@ -267,7 +318,7 @@ function fetchFace(f, key) {
 async function faces(n = 3) {
   if (settings.aiFaces === false) return 0;
   const todo = [];
-  for (const [id, p] of Object.entries(profiles)) {
+  for (const [id, p] of attachedEntries()) {
     if (p.faceV !== 4) { p.faceV = 4; for (const f of p.friendsList || []) { f.tries = 0; f.waits = 0; if (f.photo && !f.faceG && !f.custom) f.photo = ""; } }
     ensureGenders(id, p);
     for (const f of p.friendsList || []) if (!f.custom && f.photo && f.gender && f.faceG && f.faceG !== f.gender && f.faceG !== "?") { f.photo = ""; f.tries = 0; }
@@ -633,14 +684,15 @@ const input = trig.input || {};
 
 if (trig.trigger === "schedule" || trig.trigger === "wake") {
   const waiting0 = pollMedia();
-  const starters = (state.starter || []).filter((x) => x.left && x.left.length && profiles[x.kin]);
+  const starters = (state.starter || []).filter((x) => x.left && x.left.length && accounts[accountOf(x.kin)] && accounts[accountOf(x.kin)].kins[x.kin]);
   if (starters.length) {
-    for (const s0 of starters) { const pf = s0.left.shift(); makePost(s0.kin, pf); }
+    for (const s0 of starters) { useAccount(accountOf(s0.kin)); const pf = s0.left.shift(); makePost(s0.kin, pf); }
+    useAccount(uiAccount);
     state.starter = starters.filter((x) => x.left.length);
     savePosts(); saveState();
     end("Starter posts are up.", inMinutes(state.starter.length ? 1 : 3));
   }
-  const faceless = () => settings.aiFaces !== false && Object.values(profiles).some((p) => p.faceV !== 4 || (p.friendsList || []).some((f) => !f.photo && (f.tries || 0) < 3));
+  const faceless = () => settings.aiFaces !== false && attachedEntries().some(([, p]) => p.faceV !== 4 || (p.friendsList || []).some((f) => !f.photo && (f.tries || 0) < 3));
   if (trig.trigger === "wake" || !settings.media) {
     if (faceless()) { faces(3).then((left) => end("Added faces to friends.", left || waiting0 ? inMinutes(8) : null)); return; }
     end("Checked on pictures and videos.", waiting0 ? inMinutes(6) : null);
@@ -650,6 +702,8 @@ if (trig.trigger === "schedule" || trig.trigger === "wake") {
   // Every Kin with a profile posts (new Kins get one from the app's "Make their profile" button).
   // Leave a few minutes of the run spare; anything not reached is still due next run.
   const runStart = Date.now();
+  for (const persona of PERSONAS) {
+  useAccount(persona.id);
   for (const k of kinsList().filter((x) => profiles[x.id])) {
     if (Date.now() - runStart > 6 * 60000) break;
     const id = k.id;
@@ -673,13 +727,19 @@ if (trig.trigger === "schedule" || trig.trigger === "wake") {
     if (unanswered.length && kinsAnswer(pick(unanswered))) done.push("A Kin replied to a comment on your post");
     else if (recent.length && kinsReact(pick(recent), null, 1)) done.push("New comments on your posts");
   }
+  }
+  useAccount(uiAccount);
   savePosts(); saveSnaps(); saveState();
   end(done.length ? done.join(". ") + "." : "Nothing new.", posts.concat(snaps).some((x) => x.media && x.media.status === "making") ? inMinutes(6) : null);
 }
 
 if (trig.trigger === "action") {
   const a = trig.action;
-  const id = kinId(input.kin || trig.kin);
+  const rawKin = input.kin || trig.kin, id = kinId(rawKin);
+  if (rawKin) {
+    if (!accountOf(id) && a !== "setup_all") fail(`I can't tell who ${nameFor(id)}'s person is yet. Open Settings and press "Create missing profiles".`);
+    if (accountOf(id)) useAccount(accountOf(id));
+  }
 
   if (a === "make_profile") {
     const p = ensureProfile(id, clip(input.facts, 600), clip(input.friends, 600));
@@ -1002,38 +1062,28 @@ if (trig.trigger === "action") {
   }
   if (a === "setup_all") {
     const list = kinsList();
-    if (!list.length) fail("No Kins are attached to this app.");
-    let n = 0;
+    if (!list.length) fail("No Kins are attached to this app yet. Open this app's settings in Kindroid, tick the Kins under Kins, then try again.");
+    const made = [], had = [], failed = [];
     for (const k of list) {
+      const aid = accountOf(k.id);
+      if (!aid) { failed.push(`${k.name} (couldn't tell who their person is)`); continue; }
+      useAccount(aid);
+      if (profiles[k.id]) { had.push(k.name); continue; }
       try {
-        if (profiles[k.id]) delete profiles[k.id];
-        const p = ensureProfile(k.id);
-        if (p) n++;
-      } catch (e) {}
+        const p = ensureProfile(k.id, clip(input.facts && input.facts[k.id], 600), clip(input.friends && input.friends[k.id], 600));
+        if (p) made.push(k.name); else failed.push(k.name);
+      } catch (e) { failed.push(`${k.name} (${clip(e.message, 80)})`); }
     }
-    saveProfiles();
-    end(n ? `Set up ${n} profile${n > 1 ? "s" : ""}.` : "Couldn't set up profiles.");
-  }
-  if (a === "clear_data") {
-    profiles = {};
-    me = null;
-    active().kins = profiles;
-    active().me = me;
-    for (let i = posts.length - 1; i >= 0; i--) if ((posts[i].account || "default") === currentAccount) posts.splice(i, 1);
-    for (let i = snaps.length - 1; i >= 0; i--) if ((snaps[i].account || "default") === currentAccount) snaps.splice(i, 1);
-    saveProfiles(); savePosts(); saveSnaps();
-    end("Cleared all profiles, posts and snaps for this persona.");
+    useAccount(uiAccount); saveProfiles();
+    const msg = [made.length ? `Set up ${made.join(", ")}.` : "", had.length ? `${had.join(", ")} already had profiles.` : "", failed.length ? `Couldn't set up ${failed.join("; ")}. Try again in a minute.` : ""].filter(Boolean).join(" ");
+    if (!made.length && !had.length) fail(msg || "Couldn't set up profiles.");
+    end(msg, made.length ? inMinutes(2) : null);
   }
   if (a === "switch_account") {
-    const id = String(input.id || "").replace(/[^\w-]/g, "").slice(0, 32) || "default";
-    if (input.create || !accounts[id]) {
-      accounts[id] = { name: clip(input.name || "New Persona", 40), me: null, kins: {} };
-    }
-    currentAccount = id;
-    profiles = active().kins;
-    me = active().me || null;
-    saveProfiles();
-    end(`Switched to persona "${active().name}". Her social media set is now active.`);
+    const pid = String(input.id || "");
+    if (!PERSONAS.some((p) => p.id === pid)) fail("That persona isn't available.");
+    uiAccount = pid; useAccount(pid); saveProfiles();
+    end(`Switched to ${active().name}.`);
   }
   if (a === "refresh_bio") {
     const p = profiles[id];
