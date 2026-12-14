@@ -58,7 +58,9 @@ function tell(id, text, key, ttl) {
 // The Kin answers in lines like "NAME: ..." rather than JSON, which survives a chatty reply.
 function fields(text, keys) {
   const out = {}, re = new RegExp(`^[\\s>*_#-]*(${keys.join("|")})\\s*[:：]\\s*(.*)$`, "i");
-  for (const line of String(text || "").replace(/\*\*/g, "").split("\n")) {
+  // Some Kins put everything on one line ("NAME: A HANDLE: b BIO: ..."), so split before each capitalised key.
+  const split = new RegExp(`(\\S)[ \\t]+(?=(?:${keys.join("|").toUpperCase()})[ \\t]*[:：])`, "g");
+  for (const line of String(text || "").replace(/\*\*/g, "").replace(split, "$1\n").split("\n")) {
     const m = re.exec(line);
     if (m && !(m[1].toLowerCase() in out)) out[m[1].toLowerCase()] = m[2].trim().replace(/^["“]+|["”]+$/g, "");
   }
@@ -69,6 +71,8 @@ function fields(text, keys) {
 let profiles = {}, posts = [];
 function loadAll() {
   profiles = (readStore("profiles.json", {}).profiles) || {};
+  // Repair profiles saved from a run-together reply, so the next run rewrites them.
+  for (const k of Object.keys(profiles)) if (/\b(HANDLE|BIO|CITY|WORK|INTERESTS)\s*[:：]/.test(profiles[k].name || "")) delete profiles[k];
   posts = (readStore("posts.json", {}).posts) || [];
   if (!Array.isArray(posts)) posts = [];
 }
