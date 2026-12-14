@@ -844,20 +844,25 @@ function renderSetup(m) {
   m.append(c);
 }
 async function startSetup() {
- if (!settings.media) return say("Pick how much photo and video first ", true);
- if (busy.setup) return;
- saveSettings(); busy.setup = true; render();
- setupErr = "";
- // The Kin you're looking at goes first, wherever it is in your list; the first setup also does the rest.
- const todo = [];
- if (cur && !profiles[cur]) todo.push(KINS.find((k) => k.id === cur));
- if (!Object.keys(profiles).length) KINS.slice(0, 6).forEach((k) => { if (!profiles[k.id] && k.id !== cur) todo.push(k); });
- for (const k of todo.filter(Boolean)) {
- const r = await act("make_profile", { kin: k.id, facts: (facts[k.id] || "").trim(), friends: (storyFriends[k.id] || "").trim() }, `${k.name} is setting up their profile… This takes a minute.`);
- if (!r) setupErr = `${k.name} took too long to answer. Tap the button to try again.`;
- else if (r.ok === false) setupErr = r.summary || r.error || `${k.name} couldn't set up their profile. Tap the button to try again.`;
- }
- busy.setup = false; settings.onboarded = true; saveSettings(); reload(); render();
+  if (!settings.media) return say("Pick how much media first.", true);
+  if (busy.setup) return;
+  if (!KINS.length) return say("No Kins loaded yet. Wait a moment and try again.", true);
+  saveSettings();
+  busy.setup = true;
+  setupErr = "";
+  render();
+  const r = await act("setup_all", {}, "Setting up profiles...");
+  busy.setup = false;
+  if (!r || r.ok === false) {
+    setupErr = (r && (r.summary || r.error)) || "Setup failed. Try again.";
+    render();
+    return;
+  }
+  settings.onboarded = true;
+  saveSettings();
+  say(r.summary || "Profiles set up.");
+  reload();
+  render();
 }
 function renderSettings(m) {
   const c = mk("section", "card setup");
@@ -866,6 +871,7 @@ function renderSettings(m) {
   c.append(btn("pill main", "Set up profiles for all Kins", () => {
     settingsOpen = false;
     act("setup_all", {}, "Setting up profiles from your Kins...").then((r) => {
+      if (r && r.ok !== false) { settings.onboarded = true; saveSettings(); }
       say(r && r.summary ? r.summary : "Profiles set up.");
       reload();
     });

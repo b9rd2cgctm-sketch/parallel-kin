@@ -1002,17 +1002,17 @@ if (trig.trigger === "action") {
   }
   if (a === "setup_all") {
     const list = kinsList();
+    if (!list.length) fail("No Kins are attached to this app.");
     let n = 0;
     for (const k of list) {
-      if (profiles[k.id]) delete profiles[k.id];
-      const p = ensureProfile(k.id);
-      if (p) {
-        n++;
-        if (!posts.some((x) => x.kin === k.id && x.account === currentAccount)) makePost(k.id, "pages");
-      }
+      try {
+        if (profiles[k.id]) delete profiles[k.id];
+        const p = ensureProfile(k.id);
+        if (p) n++;
+      } catch (e) {}
     }
-    saveProfiles(); savePosts();
-    end(n ? `Set up ${n} profile${n > 1 ? "s" : ""} in this persona.` : "No Kins attached.");
+    saveProfiles();
+    end(n ? `Set up ${n} profile${n > 1 ? "s" : ""}.` : "Couldn't set up profiles.");
   }
   if (a === "clear_data") {
     profiles = {};
