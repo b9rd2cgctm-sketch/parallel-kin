@@ -26,7 +26,8 @@ function when(iso) {
 let KINS = [], cur = "", tab = "feed";
 let profiles = {}, posts = [], snaps = [], state = {}, me = null;
 let accounts = {}, currentAccount = "default";
-let setupStep = 0; // 0 welcome, 1 setup
+let setupStep = 0;
+let settingsOpen = false; // 0 welcome, 1 setup
 let settings = { media: "", theme: "light", tz: "" }, reactions = {}, seen = {};
 let loaded = {}, open = {}, replyTo = {}, drafts = {}, busy = {}, mediaURL = {}, asked = {};
 const REACTS = ["", "", "", "", "", "", "", ""];
@@ -795,7 +796,7 @@ function renderWelcome(m) {
     ["Folio", "Longer posts and walls."],
     ["Aperture", "Photos only."],
     ["Murmur", "Short thoughts."],
-    ["Ephemera", "Disappearing stories. Photo and a short line."]
+    ["Ephemera", "Stories."]
   ];
   items.forEach(([n, d]) => {
     const row = mk("div", "wrow");
@@ -851,64 +852,43 @@ async function startSetup() {
  }
  busy.setup = false; reload(); render();
 }
-function openSettings() {
- const box = $("sheetbox"); box.replaceChildren();
- const h = mk("div", "phead"); h.append(mk("b", "", "Settings"), btn("x", "", closeSheet)); box.append(h);
- box.append(btn("pill main", "Set up profiles for all Kins", () => { closeSheet(); act("setup_all", {}, "Setting up all profiles…"); }));
- box.append(mk("h3", "", "Photos and videos"));
- const each = settings.mediaMode === "each" && KINS.length > 1;
- if (KINS.length > 1) {
- const mode = mk("div", "btnrow");
- [["all", "Same for all Kins"], ["each", "Choose for each Kin"]].forEach(([v, label]) =>
- mode.append(btn("pill" + ((each ? "each" : "all") === v ? " main" : ""), label, () => { settings.mediaMode = v; saveSettings(); openSettings(); say("Saved "); })));
- box.append(mode);
- }
- if (each) box.append(mk("p", "hint", "Pick a default for everyone, then give your main Kins more photos and keep the others to text. \"Default\" follows the choice below."));
- MEDIA.forEach(([k, t, d]) => { const b = btn("choice" + (settings.media === k ? " on" : ""), "", () => { settings.media = k; saveSettings(); openSettings(); say("Saved "); }); b.append(mk("b", "", (each ? "Default: " : "") + t), mk("small", "", d)); box.append(b); });
- if (each) {
- const short = { text: "Text", some: "A little", lots: "Lots" };
- KINS.forEach((k) => {
- const row = mk("div", "kinmedia"), own = (settings.kinMedia || {})[k.id] || "";
- row.append(mk("b", "", k.name));
- const pills = mk("div", "btnrow");
- [["", `Default (${(short[settings.media] || "").replace(/^\S+ /, "")})`], ["text", short.text], ["some", short.some], ["lots", short.lots]].forEach(([v, label]) =>
- pills.append(btn("pill small" + (own === v ? " main" : ""), label, () => {
- settings.kinMedia = Object.assign({}, settings.kinMedia); if (v) settings.kinMedia[k.id] = v; else delete settings.kinMedia[k.id];
- saveSettings(); openSettings(); say(`Saved for ${k.name} `);
- })));
- row.append(pills); box.append(row);
- });
- }
- const pr = prof();
- if (pr) { box.append(mk("h3", "", "Profile picture")); box.append(btn("pill", ` Retake ${pr.name}'s profile pic (1 image credit)`, () => { closeSheet(); act("profile_pic", { kin: cur, redo: true }, `${pr.name} is taking a new profile pic `); })); }
- box.append(mk("h3", "", "Photos with you"));
- const wm = mk("div", "btnrow");
- [[true, "Kins may post photos of us"], [false, "Just them"]].forEach(([v, t]) => wm.append(btn("pill" + ((settings.withMe !== false) === v ? " main" : ""), t, () => { settings.withMe = v; saveSettings(); openSettings(); say("Saved "); })));
- box.append(wm);
- box.append(mk("p", "hint", "Some of their photo posts show the two of you together, using the picture on your Kindroid persona. Without one, photos are just them."));
- box.append(mk("h3", "", "Friends' AI photos"));
- const af = mk("div", "btnrow");
- [[true, "On"], [false, "Off, initials only"]].forEach(([v, t]) => af.append(btn("pill" + ((settings.aiFaces !== false) === v ? " main" : ""), t, () => { settings.aiFaces = v; saveSettings(); freshened = false; freshen(); openSettings(); say("Saved "); })));
- box.append(af);
- box.append(mk("p", "hint", "Made by Pollinations, an outside AI picture service. Only a generic description is sent (man or woman, an age range, a setting), never names or anything you or your Kin write. Pictures you upload yourself always show."));
- box.append(mk("h3", "", "Comment drama"));
- const ar = mk("div", "btnrow");
- [[true, "Haters can argue with me"], [false, "Haters leave me alone"]].forEach(([v, t]) => ar.append(btn("pill" + ((settings.argue !== false) === v ? " main" : ""), t, () => { settings.argue = v; saveSettings(); openSettings(); say("Saved "); })));
- box.append(ar);
- box.append(mk("p", "hint", "Reply to anyone in the comments and they answer you back. With arguing on, haters defend their point and get petty (never about who you are)."));
- box.append(mk("h3", "", "Comments"));
- const cm = mk("div", "btnrow");
- [["closed", " Folded away"], ["open", " Always open"]].forEach(([v, t]) => cm.append(btn("pill" + ((settings.comments === "open" ? "open" : "closed") === v ? " main" : ""), t, () => { settings.comments = v; Object.keys(shown).forEach((k) => delete shown[k]); saveSettings(); openSettings(); render(); say("Saved "); })));
- box.append(cm);
- box.append(mk("p", "hint", "Folded away keeps the feed short: each post shows View comments, and you open only the ones you want."));
- box.append(mk("h3", "", "Look"));
- const r = mk("div", "btnrow");
- [["light", " Light"], ["dark", " Dark"]].forEach(([k, t]) => r.append(btn("pill" + (settings.theme === k ? " main" : ""), t, () => { settings.theme = k; applyTheme(); saveSettings(); openSettings(); })));
- box.append(r);
- box.append(mk("h3", "", "How it works"));
- ["Your Kin posts 1–2 times a day on each app (Folio, Aperture, Murmur and Ephemera), spread from morning to night.", "Their NPC friends and haters keep commenting through the day. Reply to anyone and they answer you back, and haters will argue with you if you let them ( Comment drama).", "Comment, react or write on their wall, and your Kin answers. They remember what they posted for about a week.", "Ephemera snaps disappear after you view them. Snap each other every day to grow your streak.", "Friends' faces are realistic photos made by Pollinations, an outside AI picture service, so they aren't real people. Only a generic description is sent (man or woman, an age range, a setting), never names or anything you or your Kin write. They load a few at a time, showing initials for about 5–10 minutes. You can turn them off in .", "With several Kins, they only see each other's posts if you make them Kin friends ( Edit friends). Otherwise each Kin's social life stays private from the others.", "Everything here is pretend: made-up friends, posts and follower counts, just for fun."].forEach((t) => box.append(mk("p", "hint", " " + t)));
- $("sheet").hidden = false;
+function renderSettings(m) {
+  const c = mk("section", "card setup");
+  c.append(mk("h1", "", "Settings"));
+  c.append(btn("pill", "Done", () => { settingsOpen = false; render(); }));
+  c.append(btn("pill main", "Set up profiles for all Kins", () => { settingsOpen = false; act("setup_all", {}, "Setting up all profiles..."); render(); }));
+  c.append(mk("h3", "", "Photos and videos"));
+  const each = settings.mediaMode === "each" && KINS.length > 1;
+  if (KINS.length > 1) {
+    const mode = mk("div", "btnrow");
+    [["all", "Same for all"], ["each", "Per Kin"]].forEach(([v, label]) =>
+      mode.append(btn("pill" + ((each ? "each" : "all") === v ? " main" : ""), label, () => { settings.mediaMode = v; saveSettings(); render(); })));
+    c.append(mode);
+  }
+  MEDIA.forEach(([k, t, d]) => {
+    const b = btn("choice" + (settings.media === k ? " on" : ""), "", () => { settings.media = k; saveSettings(); render(); });
+    b.append(mk("b", "", t), mk("small", "", d));
+    c.append(b);
+  });
+  c.append(mk("h3", "", "Photos with you"));
+  const wm = mk("div", "btnrow");
+  [[true, "Together"], [false, "Just them"]].forEach(([v, t]) => wm.append(btn("pill" + ((settings.withMe !== false) === v ? " main" : ""), t, () => { settings.withMe = v; saveSettings(); render(); })));
+  c.append(wm);
+  c.append(mk("h3", "", "Friend faces"));
+  const af = mk("div", "btnrow");
+  [[true, "AI photos"], [false, "Initials"]].forEach(([v, t]) => af.append(btn("pill" + ((settings.aiFaces !== false) === v ? " main" : ""), t, () => { settings.aiFaces = v; saveSettings(); freshened = false; freshen(); render(); })));
+  c.append(af);
+  c.append(mk("h3", "", "Comment drama"));
+  const ar = mk("div", "btnrow");
+  [[true, "Haters can argue"], [false, "Leave me alone"]].forEach(([v, t]) => ar.append(btn("pill" + ((settings.argue !== false) === v ? " main" : ""), t, () => { settings.argue = v; saveSettings(); render(); })));
+  c.append(ar);
+  c.append(mk("h3", "", "Look"));
+  const r = mk("div", "btnrow");
+  [["light", "Light"], ["dark", "Dark"]].forEach(([k, t]) => r.append(btn("pill" + (settings.theme === k ? " main" : ""), t, () => { settings.theme = k; applyTheme(); saveSettings(); render(); })));
+  c.append(r);
+  m.append(c);
 }
+function openSettings() { settingsOpen = true; render(); }
 $("gear").onclick = openSettings;
 
 function empty(t) { const e = mk("div", "empty"); e.append(mk("div", "", ""), mk("p", "", t)); return e; }
@@ -985,6 +965,7 @@ function render() {
  
  const m = $("main"); m.replaceChildren();
  if (!loaded["profiles.json"] || !loaded["settings.json"]) { m.append(empty("Loading the feed…")); return; }
+  if (settingsOpen) { renderSettings(m); return; }
  if (tab === "feed" && settings.media && Object.keys(profiles).length) { renderFeed(m); return; }
  if (cur === "me") { renderMe(m); if (sheetFor) { const x = posts.find((y) => y.id === sheetFor); if (x) openPic(x); } if (focused) { const t = document.querySelector(`[data-input="${focused}"]`); if (t) t.focus(); } return; }
  const p = prof();

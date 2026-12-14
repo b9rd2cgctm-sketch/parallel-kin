@@ -8,7 +8,11 @@ body[data-tab="chatter"] { --acc:#111; }
 body[data-tab="snap"] { --acc:#111; }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { background: var(--bg); color: var(--ink); font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; letter-spacing: 0.01em; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 Georgia, "Times New Roman", Times, serif; -webkit-font-smoothing: antialiased; letter-spacing: 0.01em; }
+.top { display: flex; align-items: center; justify-content: center; padding: 14px 16px 10px; position: relative; }
+.brand { text-align: center; }
+.brand b { font-family: Georgia, "Times New Roman", Times, serif; font-size: 18px; font-weight: 400; letter-spacing: 0.28em; text-transform: uppercase; }
+.hbtns { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: flex; gap: 4px; }
 button { font: inherit; color: inherit; cursor: pointer; background: none; border: none; }
 .app { max-width: 680px; margin: 0 auto; padding: 0 0 80px; }
 .chrome { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line); }
@@ -44,7 +48,8 @@ main { min-height: 60vh; }
 
 .status { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 13px; max-width: 90%; text-align: center; z-index: 20; }
 
-.sheet { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 30; display: grid; place-items: end center; }
+.sheet { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 30; display: grid; place-items: end center; }
+.sheetbox { background: var(--card); width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; border-radius: 0; padding: 24px 20px; }
 .feedpost { padding: 16px; margin-bottom: 12px; }
 .fphead { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: none; padding: 0; }
 .fpwho { flex: 1; min-width: 0; }
