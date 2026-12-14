@@ -823,12 +823,19 @@ function renderSetup(m) {
     c.append(b);
   });
   c.append(mk("h3", "", "Notes (optional)"));
-  c.append(mk("p", "hint", "Backstory is used either way. Add anything you want emphasized."));
-  KINS.slice(0, 6).filter((k) => !profiles[k.id]).forEach((k) => {
-    const l = mk("label", "field"); l.append(mk("small", "", k.name));
-    const t = mk("textarea"); t.rows = 2; t.maxLength = 600; t.placeholder = "Birthday, job, hometown..."; t.value = facts[k.id] || ""; t.dataset.input = "facts-" + k.id;
+  c.append(mk("p", "hint", "Backstory is used either way. Add anything you want emphasized for each Kin."));
+  KINS.forEach((k) => {
+    const l = mk("label", "field");
+    l.append(mk("small", "", k.name));
+    const t = mk("textarea");
+    t.rows = 3;
+    t.maxLength = 600;
+    t.placeholder = "Birthday, job, hometown, relationship details...";
+    t.value = facts[k.id] || "";
+    t.dataset.input = "facts-" + k.id;
     t.oninput = () => { facts[k.id] = t.value; };
-    l.append(t); c.append(l);
+    l.append(t);
+    c.append(l);
   });
   c.append(btn("big", busy.setup ? "Setting up..." : "Create profiles", startSetup));
   c.append(btn("pill", "Back", () => { setupStep = 0; render(); }));
