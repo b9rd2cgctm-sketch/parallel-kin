@@ -982,7 +982,7 @@ function render() {
  kinSel.onchange = () => { cur = kinSel.value; if (cur === "me" && tab === "feed") tab = "pages"; render(); };
  kb.append(mk("span", "ddlabel", "Persona"), personaSel, mk("span", "ddlabel", "Kin"), kinSel);
  const unseen = snaps.some((s) => s.kin === cur && s.by === "kin" && !seen[s.id]);
- $("snapdot").hidden = !unseen;
+ 
  const m = $("main"); m.replaceChildren();
  if (!loaded["profiles.json"] || !loaded["settings.json"]) { m.append(empty("Loading the feed…")); return; }
  if (tab === "feed" && settings.media && Object.keys(profiles).length) { renderFeed(m); return; }

@@ -10,7 +10,16 @@ body[data-tab="snap"] { --acc:#111; }
 html, body { margin: 0; }
 body { background: var(--bg); color: var(--ink); font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; letter-spacing: 0.01em; }
 button { font: inherit; color: inherit; cursor: pointer; background: none; border: none; }
-.app { max-width: 720px; margin: 0 auto; padding: 0 16px 80px; }
+.app { max-width: 680px; margin: 0 auto; padding: 0 0 80px; }
+.chrome { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line); }
+.top { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
+.brand b { font-family: Georgia, "Times New Roman", Times, serif; font-size: 20px; font-weight: 400; letter-spacing: -0.02em; }
+.kinbar { display: flex; gap: 8px; align-items: center; padding: 8px 16px; flex-wrap: wrap; }
+.tabs { display: flex; gap: 0; margin: 0; overflow-x: auto; scrollbar-width: none; padding: 0 8px; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button { padding: 10px 14px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 500; color: var(--soft); border-bottom: 2px solid transparent; white-space: nowrap; }
+.tabs button.on { color: var(--ink); border-bottom-color: var(--ink); }
+main { padding: 16px; min-height: 60vh; }
 
 .top { display: flex; align-items: center; justify-content: space-between; padding: 20px 0 12px; border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 12px; }
@@ -47,7 +56,11 @@ main { min-height: 60vh; }
 .viewer { position: fixed; inset: 0; background: #000; z-index: 40; display: grid; place-items: center; }
 
 /* Cards & posts */
-.card, .fbpost, .picpost, .chatterpost { background: var(--card); border: 1px solid var(--line); border-radius: 4px; margin-bottom: 16px; overflow: hidden; }
+.card, .fbpost, .picpost, .chatterpost { background: var(--card); border: 1px solid var(--line); border-radius: 2px; margin-bottom: 12px; overflow: hidden; }
+.ptext { padding: 0 16px 14px; font-size: 15px; line-height: 1.55; white-space: pre-wrap; margin: 0; }
+.counts { display: flex; gap: 16px; padding: 8px 16px; color: var(--soft); font-size: 12px; letter-spacing: 0.04em; border-top: 1px solid var(--line); }
+.acts { display: flex; gap: 4px; padding: 4px 8px 8px; border-top: 1px solid var(--line); }
+.big { display: block; width: 100%; margin: 16px 0; padding: 12px; border: 1px solid var(--ink); background: var(--ink); color: var(--bg); border-radius: 2px; font-size: 14px; letter-spacing: 0.04em; }
 .phead { display: flex; gap: 12px; align-items: center; padding: 14px 16px 8px; }
 .pt { flex: 1; min-width: 0; }
 .pt small, .pname small { color: var(--soft); font-size: 12px; letter-spacing: 0.02em; }
