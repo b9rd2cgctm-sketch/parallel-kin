@@ -864,12 +864,6 @@ function renderSettings(m) {
     });
     render();
   }));
-  c.append(btn("pill", "Clear this persona", () => {
-    if (!confirm("Clear all profiles, posts and snaps for this persona?")) return;
-    settingsOpen = false;
-    act("clear_data", {}, "Clearing...").then(() => { say("Cleared."); reload(); });
-    render();
-  }));
   c.append(mk("h3", "", "Photos and videos"));
   const each = settings.mediaMode === "each" && KINS.length > 1;
   if (KINS.length > 1) {
